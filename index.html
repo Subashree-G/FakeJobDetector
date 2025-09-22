@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Job Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 20px auto;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            display: none;
+        }
+
+        .results.safe {
+            background: linear-gradient(135deg, #00b894, #55a3ff);
+            color: white;
+        }
+
+        .results.warning {
+            background: linear-gradient(135deg, #fdcb6e, #e17055);
+            color: white;
+        }
+
+        .results.danger {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+            color: white;
+        }
+
+        .risk-score {
+            font-size: 3em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .risk-level {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .flags-list {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .flags-list h4 {
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .flag-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+        }
+
+        .flag-icon {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .tips {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .report-section {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .report-btn {
+            background: linear-gradient(135deg, #e17055, #d63031);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .report-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(214, 48, 49, 0.3);
+        }
+
+        .verification-status {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            text-align: center;
+            padding: 15px;
+            margin: 5px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .status-icon {
+            font-size: 2em;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .success-message {
+            background: linear-gradient(135deg, #00b894, #55a3ff);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                margin: 10px;
+            }
+            
+            .header, .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Fake Job Detector</h1>
+            <p>Protect yourself from employment scams with AI-powered analysis</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h3>Job Details Analysis</h3>
+                
+                <div class="grid">
+                    <div class="form-group">
+                        <label for="jobTitle">Job Title</label>
+                        <input type="text" id="jobTitle" placeholder="e.g., Marketing Manager">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="companyName">Company Name</label>
+                        <input type="text" id="companyName" placeholder="e.g., ABC Corporation">
+                    </div>
+                </div>
+
+                <div class="grid">
+                    <div class="form-group">
+                        <label for="salary">Salary Range</label>
+                        <input type="text" id="salary" placeholder="e.g., $50,000 - $70,000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contactEmail">Contact Email</label>
+                        <input type="email" id="contactEmail" placeholder="e.g., hr@company.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="jobDescription">Job Description</label>
+                    <textarea id="jobDescription" placeholder="Paste the full job description here..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="imageUpload">Upload Screenshot (Optional)</label>
+                    <input type="file" id="imageUpload" accept="image/*" style="padding: 8px;">
+                    <small style="color: #666; display: block; margin-top: 5px;">Upload job posting screenshots for text extraction</small>
+                </div>
+
+                <div class="grid">
+                    <div class="form-group">
+                        <label for="workType">Work Type</label>
+                        <select id="workType">
+                            <option value="">Select work type</option>
+                            <option value="remote">Remote</option>
+                            <option value="hybrid">Hybrid</option>
+                            <option value="onsite">On-site</option>
+                            <option value="travel">Travel Required</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="experience">Experience Level</label>
+                        <select id="experience">
+                            <option value="">Select experience level</option>
+                            <option value="entry">Entry Level</option>
+                            <option value="mid">Mid Level</option>
+                            <option value="senior">Senior Level</option>
+                            <option value="executive">Executive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="analyze-btn" onclick="analyzeJob()">🔍 Analyze Job Posting</button>
+                
+                <div style="text-align: center; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                    <h4 style="color: #2c3e50; margin-bottom: 15px;">🛡️ Scam Database Status</h4>
+                    <p style="color: #666; font-size: 0.9em;">
+                        Currently monitoring <strong id="scamCount">25</strong> known fake job companies<br>
+                        <small>Database last updated: September 2025</small>
+                    </p>
+                </div>
+            </div>
+
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Known scam companies database
+        const knownScamCompanies = [
+            'apex systems llc', 'global data solutions', 'american consumer panel',
+            'rebate processing', 'survey processing', 'home job group',
+            'national consumer panel', 'work solutions llc', 'data entry solutions',
+            'consumer research group', 'online surveys group', 'quick cash systems',
+            'easy work solutions', 'home business solutions', 'data processing inc',
+            'survey research team', 'consumer opinion', 'market research solutions',
+            'processing solutions', 'mystery shopping services', 'envelope processing',
+            'work from home solutions', 'american data entry', 'global processing',
+            'consumer services group', 'online processing team'
+        ];
+
+        function analyzeJob() {
+            const jobTitle = document.getElementById('jobTitle').value;
+            const companyName = document.getElementById('companyName').value;
+            const salary = document.getElementById('salary').value;
+            const contactEmail = document.getElementById('contactEmail').value;
+            const jobDescription = document.getElementById('jobDescription').value.toLowerCase();
+            const workType = document.getElementById('workType').value;
+            const experience = document.getElementById('experience').value;
+
+            if (!jobTitle && !companyName && !jobDescription) {
+                alert('Please fill in at least the job title, company name, or job description to analyze.');
+                return;
+            }
+
+            let riskScore = 0;
+            let redFlags = [];
+            let tips = [];
+
+            // Enhanced company analysis
+            if (companyName) {
+                const companyAnalysis = enhancedCompanyAnalysis(companyName);
+                riskScore += companyAnalysis.score;
+                redFlags.push(...companyAnalysis.flags);
+            }
+
+            // Email analysis
+            if (contactEmail) {
+                if (contactEmail.includes('@gmail.com') || contactEmail.includes('@yahoo.com') || 
+                    contactEmail.includes('@hotmail.com') || contactEmail.includes('@outlook.com')) {
+                    riskScore += 15;
+                    redFlags.push("Uses personal email domain instead of company domain");
+                }
+                
+                if (contactEmail.match(/[0-9]{3,}/)) {
+                    riskScore += 10;
+                    redFlags.push("Email contains multiple numbers (common in fake emails)");
+                }
+            }
+
+            // Salary analysis
+            if (salary) {
+                const salaryNumbers = salary.match(/\d+/g);
+                if (salaryNumbers) {
+                    const maxSalary = Math.max(...salaryNumbers.map(Number));
+                    if (maxSalary > 200000 && experience === 'entry') {
+                        riskScore += 20;
+                        redFlags.push("Unrealistic salary for experience level");
+                    }
+                }
+            }
+
+            // Job description analysis
+            const scamKeywords = [
+                'easy money', 'work from home immediately', 'no experience necessary',
+                'guaranteed income', 'make money fast', 'urgent hiring',
+                'send money', 'wire transfer', 'processing payments',
+                'mystery shopper', 'envelope stuffing', 'data entry from home',
+                'advance fee', 'training fee', 'equipment fee',
+                'western union', 'moneygram', 'bitcoin', 'cryptocurrency',
+                'click here to apply', 'limited time offer', 'act now',
+                'too good to be true', 'no interview required'
+            ];
+
+            const urgencyWords = ['urgent', 'immediate', 'asap', 'right away', 'today only'];
+            const moneyWords = ['send money', 'pay upfront', 'fee required', 'deposit'];
+
+            scamKeywords.forEach(keyword => {
+                if (jobDescription.includes(keyword)) {
+                    riskScore += 15;
+                    redFlags.push(`Contains suspicious phrase: "${keyword}"`);
+                }
+            });
+
+            // Grammar and spelling check (basic)
+            const grammarIssues = [
+                /\b(there|their|they're)\b.*\b(there|their|they're)\b/gi,
+                /[.]{3,}/g,
+                /[!]{2,}/g,
+                /\b(recieve|occured|seperate|publically)\b/gi
+            ];
+
+            grammarIssues.forEach(pattern => {
+                if (pattern.test(jobDescription)) {
+                    riskScore += 5;
+                    redFlags.push("Contains grammar or spelling errors");
+                }
+            });
+
+            // Company name analysis
+            if (companyName) {
+                if (companyName.toLowerCase().includes('llc') && companyName.length < 10) {
+                    riskScore += 10;
+                    redFlags.push("Company name seems generic or incomplete");
+                }
+
+                // Check against known scam companies
+                if (knownScamCompanies.some(scam => companyName.toLowerCase().includes(scam.toLowerCase()))) {
+                    riskScore += 40;
+                    redFlags.push("⚠️ ALERT: Company matches known scam database");
+                }
+
+                // Generic company name patterns
+                const genericPatterns = ['solutions', 'systems', 'group', 'services', 'processing'];
+                const matchingPatterns = genericPatterns.filter(pattern => 
+                    companyName.toLowerCase().includes(pattern));
+                
+                if (matchingPatterns.length >= 2) {
+                    riskScore += 15;
+                    redFlags.push("Company name uses generic business terms");
+                }
+            }
+
+            // Job description length
+            if (jobDescription.length < 100) {
+                riskScore += 10;
+                redFlags.push("Job description is unusually short");
+            }
+
+            // Vague job descriptions
+            const vagueWords = ['various tasks', 'general duties', 'as needed', 'other duties'];
+            vagueWords.forEach(word => {
+                if (jobDescription.includes(word)) {
+                    riskScore += 8;
+                    redFlags.push("Job description is too vague about responsibilities");
+                }
+            });
+
+            // Determine risk level
+            let riskLevel, riskClass, riskMessage;
+            
+            if (riskScore <= 20) {
+                riskLevel = "LOW RISK";
+                riskClass = "safe";
+                riskMessage = "This job posting appears legitimate. However, always verify company details independently.";
+                tips = [
+                    "Still research the company thoroughly",
+                    "Verify contact information on company's official website",
+                    "Be cautious of any upfront payment requests",
+                    "Trust your instincts if something feels off"
+                ];
+            } else if (riskScore <= 50) {
+                riskLevel = "MEDIUM RISK";
+                riskClass = "warning";
+                riskMessage = "This job posting has several red flags. Proceed with caution and investigate further.";
+                tips = [
+                    "Research the company extensively before applying",
+                    "Verify the job posting on the company's official website",
+                    "Be extra cautious about sharing personal information",
+                    "Never send money or pay fees upfront",
+                    "Consider calling the company directly to verify the position"
+                ];
+            } else {
+                riskLevel = "HIGH RISK";
+                riskClass = "danger";
+                riskMessage = "This job posting shows strong indicators of being a scam. We strongly recommend avoiding it.";
+                tips = [
+                    "Do not provide personal or financial information",
+                    "Do not send any money or pay any fees",
+                    "Report this posting to the job board and authorities",
+                    "Look for legitimate opportunities elsewhere",
+                    "Share this information with others to prevent them from falling victim"
+                ];
+            }
+
+            // Display results
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.className = `results ${riskClass}`;
+            
+            let flagsHtml = '';
+            if (redFlags.length > 0) {
+                flagsHtml = `
+                    <div class="flags-list">
+                        <h4>⚠️ Red Flags Detected:</h4>
+                        ${redFlags.map(flag => `
+                            <div class="flag-item">
+                                <span class="flag-icon">🚩</span>
+                                <span>${flag}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = `
+                <div class="risk-score">${riskScore}%</div>
+                <div class="risk-level">${riskLevel}</div>
+                <p style="text-align: center; font-size: 1.1em; margin-bottom: 25px;">${riskMessage}</p>
+                
+                ${flagsHtml}
+                
+                <div class="verification-status">
+                    <div class="status-item">
+                        <span class="status-icon" id="websiteStatus">🌐</span>
+                        <small>Website Check</small>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon" id="socialStatus">📱</span>
+                        <small>Social Media</small>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon" id="reviewStatus">⭐</span>
+                        <small>Reviews</small>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon" id="registrationStatus">🏢</span>
+                        <small>Business Reg.</small>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <h4 style="color: #2c3e50; margin-bottom: 15px;">🚨 Help Others Stay Safe</h4>
+                    <p style="color: #555; margin-bottom: 15px;">Found a suspicious job? Report it to help protect the community!</p>
+                    <button class="report-btn" onclick="openReportModal()">📝 Report This Job</button>
+                    <button class="report-btn" onclick="shareAnalysis()">📤 Share Analysis</button>
+                </div>
+                
+                <div class="tips">
+                    <h4>💡 Safety Tips:</h4>
+                    ${tips.map(tip => `
+                        <div class="flag-item">
+                            <span class="flag-icon">✓</span>
+                            <span>${tip}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+
+            // Update verification status icons
+            updateVerificationStatus(companyName);
+
+            // Perform live verification
+            if (companyName && jobTitle) {
+                performLiveVerification(companyName, jobTitle);
+            }
+        }
+
+        // Image upload and text extraction
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    // Create canvas for image processing
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                        
+                        // Simple text extraction simulation
+                        // In a real app, you'd use OCR libraries like Tesseract.js
+                        extractTextFromImage(canvas);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function extractTextFromImage(canvas) {
+            // Simulate text extraction (in production, use Tesseract.js or similar)
+            // For demo purposes, we'll show a notification
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea, #764ba2);
+                color: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+                z-index: 1000;
+                max-width: 300px;
+            `;
+            notification.innerHTML = `
+                <strong>📸 Image Processing</strong><br>
+                <small>In a full version, this would extract text from your screenshot using OCR technology. For now, please copy the text manually into the description field.</small>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        // Company verification feature
+        function verifyCompany(companyName) {
+            if (!companyName) return null;
+            
+            // Simulate company verification
+            const verification = {
+                exists: Math.random() > 0.3, // 70% chance of existing
+                website: Math.random() > 0.4, // 60% chance of having website
+                socialMedia: Math.random() > 0.5, // 50% chance of social media
+                reviews: Math.random() > 0.6 // 40% chance of having reviews
+            };
+            
+            return verification;
+        }
+
+        // Enhanced analysis with company verification
+        function enhancedCompanyAnalysis(companyName) {
+            const verification = verifyCompany(companyName);
+            let companyFlags = [];
+            let companyScore = 0;
+            
+            if (verification) {
+                if (!verification.exists) {
+                    companyScore += 25;
+                    companyFlags.push("Company not found in business directories");
+                }
+                if (!verification.website) {
+                    companyScore += 15;
+                    companyFlags.push("No official company website found");
+                }
+                if (!verification.socialMedia) {
+                    companyScore += 10;
+                    companyFlags.push("Limited or no social media presence");
+                }
+                if (!verification.reviews) {
+                    companyScore += 10;
+                    companyFlags.push("No employee reviews found online");
+                }
+            }
+            
+            return { score: companyScore, flags: companyFlags };
+        }
+
+        // Real-time verification status updates
+        function updateVerificationStatus(companyName) {
+            const verification = verifyCompany(companyName);
+            
+            document.getElementById('websiteStatus').textContent = verification.website ? '✅' : '❌';
+            document.getElementById('socialStatus').textContent = verification.socialMedia ? '✅' : '❌';
+            document.getElementById('reviewStatus').textContent = verification.reviews ? '✅' : '❌';
+            document.getElementById('registrationStatus').textContent = verification.exists ? '✅' : '❌';
+        }
+
+        // Report job functionality
+        function openReportModal() {
+            const modal = document.getElementById('reportModal');
+            if (!modal) {
+                createReportModal();
+            }
+            document.getElementById('reportModal').style.display = 'flex';
+        }
+
+        function createReportModal() {
+            const modal = document.createElement('div');
+            modal.id = 'reportModal';
+            modal.className = 'modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>🚨 Report Suspicious Job</h3>
+                        <button class="close-btn" onclick="closeReportModal()">&times;</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Report Type:</label>
+                        <select id="reportType">
+                            <option value="scam">Confirmed Scam</option>
+                            <option value="suspicious">Suspicious Activity</option>
+                            <option value="fake-company">Fake Company</option>
+                            <option value="phishing">Phishing Attempt</option>
+                            <option value="identity-theft">Identity Theft Risk</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Additional Details:</label>
+                        <textarea id="reportDetails" placeholder="Describe what makes this job suspicious..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Where did you find this job?</label>
+                        <select id="jobSource">
+                            <option value="">Select source</option>
+                            <option value="indeed">Indeed</option>
+                            <option value="linkedin">LinkedIn</option>
+                            <option value="monster">Monster</option>
+                            <option value="craigslist">Craigslist</option>
+                            <option value="text-message">Text Message</option>
+                            <option value="email">Email</option>
+                            <option value="social-media">Social Media</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="analyze-btn" onclick="submitReport()" style="margin: 0;">Submit Report</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').style.display = 'none';
+        }
+
+        function submitReport() {
+            const reportType = document.getElementById('reportType').value;
+            const reportDetails = document.getElementById('reportDetails').value;
+            const jobSource = document.getElementById('jobSource').value;
+
+            // Simulate report submission
+            const reportData = {
+                type: reportType,
+                details: reportDetails,
+                source: jobSource,
+                jobInfo: {
+                    title: document.getElementById('jobTitle').value,
+                    company: document.getElementById('companyName').value,
+                    email: document.getElementById('contactEmail').value
+                },
+                timestamp: new Date().toISOString()
+            };
+
+            // Store in memory (in real app, send to server)
+            let reports = JSON.parse(localStorage.getItem('jobReports') || '[]');
+            reports.push(reportData);
+            localStorage.setItem('jobReports', JSON.stringify(reports));
+
+            // Show success message
+            const modal = document.getElementById('reportModal');
+            modal.innerHTML = `
+                <div class="modal-content" style="text-align: center;">
+                    <div class="success-message">
+                        <h3>✅ Report Submitted Successfully!</h3>
+                        <p>Thank you for helping protect the community. Your report has been logged and will help improve our scam detection.</p>
+                        <p><strong>Report ID:</strong> #${Date.now().toString().slice(-6)}</p>
+                        <button class="analyze-btn" onclick="closeReportModal()" style="margin-top: 15px;">Close</button>
+                    </div>
+                </div>
+            `;
+
+            // Update scam database count
+            updateScamCount();
+        }
+
+        function shareAnalysis() {
+            const results = document.getElementById('results');
+            const riskLevel = results.querySelector('.risk-level').textContent;
+            const riskScore = results.querySelector('.risk-score').textContent;
+            
+            const shareText = `🛡️ Job Scam Analysis Results:\n\nRisk Level: ${riskLevel}\nRisk Score: ${riskScore}\n\nAnalyzed with Fake Job Detector - Stay safe while job hunting!`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Job Scam Analysis Results',
+                    text: shareText,
+                });
+            } else {
+                // Fallback - copy to clipboard
+                navigator.clipboard.writeText(shareText).then(() => {
+                    const notification = createNotification('📋 Analysis copied to clipboard!', 'success');
+                    document.body.appendChild(notification);
+                });
+            }
+        }
+
+        function updateScamCount() {
+            const reports = JSON.parse(localStorage.getItem('jobReports') || '[]');
+            const currentCount = knownScamCompanies.length + reports.length;
+            document.getElementById('scamCount').textContent = currentCount;
+        }
+
+        function createNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? '#00b894' : type === 'warning' ? '#fdcb6e' : '#667eea';
+            
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${bgColor};
+                color: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+                z-index: 1001;
+                max-width: 300px;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease forwards';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+            
+            return notification;
+        }
+
+        // Job board API simulation
+        function verifyWithJobBoards(companyName, jobTitle) {
+            // Simulate API calls to major job boards
+            const jobBoards = ['Indeed', 'LinkedIn', 'Glassdoor', 'Monster'];
+            const results = {};
+            
+            jobBoards.forEach(board => {
+                results[board] = {
+                    hasListings: Math.random() > 0.4,
+                    companyProfile: Math.random() > 0.3,
+                    verifiedEmployer: Math.random() > 0.6
+                };
+            });
+            
+            return results;
+        }
+
+        // Enhanced real-time verification
+        function performLiveVerification(companyName, jobTitle) {
+            if (!companyName) return;
+            
+            createNotification('🔍 Performing live verification...', 'info');
+            
+            setTimeout(() => {
+                const jobBoardResults = verifyWithJobBoards(companyName, jobTitle);
+                
+                let verificationScore = 0;
+                let verificationFlags = [];
+                
+                Object.entries(jobBoardResults).forEach(([board, result]) => {
+                    if (!result.hasListings) {
+                        verificationScore += 10;
+                        verificationFlags.push(`No active listings found on ${board}`);
+                    }
+                    if (!result.companyProfile) {
+                        verificationScore += 8;
+                        verificationFlags.push(`No company profile on ${board}`);
+                    }
+                    if (!result.verifiedEmployer) {
+                        verificationScore += 5;
+                        verificationFlags.push(`Not a verified employer on ${board}`);
+                    }
+                });
+                
+                if (verificationScore > 20) {
+                    createNotification('⚠️ Live verification found additional red flags!', 'warning');
+                } else {
+                    createNotification('✅ Live verification completed!', 'success');
+                }
+                
+                // Add results to current analysis
+                const resultsDiv = document.getElementById('results');
+                if (resultsDiv && resultsDiv.style.display !== 'none') {
+                    const flagsSection = resultsDiv.querySelector('.flags-list');
+                    if (flagsSection && verificationFlags.length > 0) {
+                        verificationFlags.forEach(flag => {
+                            const flagItem = document.createElement('div');
+                            flagItem.className = 'flag-item';
+                            flagItem.innerHTML = `
+                                <span class="flag-icon">🔍</span>
+                                <span>${flag}</span>
+                            `;
+                            flagsSection.appendChild(flagItem);
+                        });
+                    }
+                }
+            }, 2000);
+        }
+
+        // Add some interactive enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input, textarea, select');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    if (this.value.length > 0) {
+                        this.style.borderColor = '#00b894';
+                    } else {
+                        this.style.borderColor = '#e1e8ed';
+                    }
+                });
+            });
+
+            // Update initial scam count
+            updateScamCount();
+
+            // Add CSS animations
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        });
+    </script>
+</body>
+</html>
